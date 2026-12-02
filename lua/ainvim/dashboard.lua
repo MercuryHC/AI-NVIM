@@ -471,9 +471,9 @@ local function render(buf, win, cwd, content, targets, animation)
       targets[#targets + 1] = {
         row = #lines + 1,
         column = animation.button.column,
-        item = { key = "L", run = animation.launch },
+        item = { key = "<F24>", run = animation.launch },
       }
-      add({ { "L launch", "AiDashboardMuted" } }, "controls")
+      add({ { "Click to launch", "AiDashboardMuted" } }, "controls")
       add({}, "controls")
     else
       add({})
@@ -563,7 +563,7 @@ local function open()
     animation.frame, animation.lift, animation.origin = 1, 0, nil
     play_logo(buf, win, animation)
   end
-  vim.keymap.set("n", "L", animation.launch, { buffer = buf, desc = "Launch rocket" })
+  vim.keymap.set("n", "<F24>", animation.launch, { buffer = buf, desc = "Launch rocket (Right Shift bridge)" })
   for _, key in ipairs({ "<LeftMouse>", "<2-LeftMouse>", "<3-LeftMouse>", "<4-LeftMouse>" }) do
     vim.keymap.set("n", key, function()
       local mouse = vim.fn.getmousepos()

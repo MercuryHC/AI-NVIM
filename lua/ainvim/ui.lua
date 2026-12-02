@@ -29,6 +29,7 @@ local shortcut_lines = {
   "  Space f q      Open search results",
   "  Space w        Save file",
   "  gd             Go to definition",
+  "  Space l p      Preview definition in a floating window",
   "  grr / gri      References / implementation",
   "  Space l d      Line diagnostics",
   "  Space l f      Format buffer",
@@ -51,6 +52,11 @@ local shortcut_lines = {
   "",
   "  Plugins",
   "  :AIPlugins     Open plugin manager",
+  "  Space g g      Open LazyGit",
+  "  Space g l      Show Git commit graph",
+  "  Space g s      Show Git status",
+  "  Space g b      Toggle current-line Git blame",
+  "  Space g B      Show current-line commit details",
   "  Space h p      Preview Git hunk",
   "  Space m m      Toggle Markdown rendering",
 }
@@ -102,7 +108,7 @@ local function toggle_icon(enabled)
   if preferences.get("nerd_icons") then
     return enabled and "󰔡" or "󰔢"
   end
-  return enabled and "━●" or "●━"
+  return enabled and "─●" or "○─"
 end
 
 local function toggle_label(label, enabled)
@@ -265,7 +271,27 @@ local toggles = {
     action = function() require("ainvim.editor_halo").redraw() end },
 }
 
-function M.toggle_hint(key)
+local git_blame = {
+  label = "current-line Git blame",
+  toggle = "git_blame",
+  action = function(enabled)
+    if require("ainvim.plugins").has("gitsigns.nvim") then
+      require("gitsigns").toggle_current_line_blame(enabled)
+    end
+  end,
+}
+
+function M.toggle_git_blame()
+  toggle(git_blame)
+end
+
+function M.toggle_hint(keys)
+  if keys == "gb" then
+    local enabled = preferences.get(git_blame.toggle)
+    return toggle_label(git_blame.label, enabled), toggle_icon(enabled), enabled
+  end
+  local key = keys:match("^u(.)$")
+
   for _, entry in ipairs(toggles) do
     if entry.key == key then
       local enabled = preferences.get(entry.toggle)
@@ -275,16 +301,18 @@ function M.toggle_hint(key)
 end
 
 function M.toggle_specs()
-  return vim.tbl_map(function(entry)
+  local keys = vim.tbl_map(function(entry) return "u" .. entry.key end, toggles)
+  keys[#keys + 1] = "gb"
+  return vim.tbl_map(function(lhs)
     return {
-      "<leader>u" .. entry.key,
-      desc = function() return (M.toggle_hint(entry.key)) end,
+      "<leader>" .. lhs,
+      desc = function() return (M.toggle_hint(lhs)) end,
       icon = function()
-        local _, glyph, enabled = M.toggle_hint(entry.key)
+        local _, glyph, enabled = M.toggle_hint(lhs)
         return { icon = glyph, hl = enabled and "AiDashboardReady" or "AiPopupToggleOff" }
       end,
     }
-  end, toggles)
+  end, keys)
 end
 
 local function settings()
@@ -305,6 +333,7 @@ local function settings()
     { label = "Plugin manager", icon = "plugins", action = function() vim.cmd.AIPlugins() end },
   }
   vim.list_extend(entries, toggles)
+  entries[#entries + 1] = git_blame
   menu("Settings", "settings", entries)
 end
 

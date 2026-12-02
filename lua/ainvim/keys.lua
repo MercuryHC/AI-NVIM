@@ -8,12 +8,13 @@ local hint_desc = "Show prefix key hints"
 local groups = {
   a = "AI",
   f = "Files",
+  g = "Git",
   h = "Git hunks",
   l = "Language tools",
   m = "Markdown",
   u = "UI",
 }
-local group_icons = { a = "ai", f = "files", h = "git", l = "language", m = "markdown", u = "settings" }
+local group_icons = { a = "ai", f = "files", g = "git", h = "git", l = "language", m = "markdown", u = "settings" }
 local root_icons = { s = "settings", e = "files", E = "files", t = "theme", w = "save", ["?"] = "keys" }
 local previous_timeout
 
@@ -69,10 +70,7 @@ local function show(prefix, mode)
       local choice = choices[key]
       local key_text = "  " .. key
       local arrow = string.rep(" ", math.max(1, 3 - vim.fn.strdisplaywidth(key))) .. "→ "
-      local toggle_label, toggle_icon, enabled
-      if prefix == leader .. "u" then
-        toggle_label, toggle_icon, enabled = require("ainvim.ui").toggle_hint(key)
-      end
+      local toggle_label, toggle_icon, enabled = require("ainvim.ui").toggle_hint(prefix:sub(2) .. key)
       local glyph = toggle_icon or preferences.icon(choice.icon)
       local icon = glyph .. string.rep(" ", math.max(1, 3 - vim.fn.strdisplaywidth(glyph)))
       local label = (choice.lhs and "" or "+") .. (toggle_label or choice.label)

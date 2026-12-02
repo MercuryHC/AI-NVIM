@@ -3,6 +3,7 @@ local defaults = {
   relative_numbers = true,
   cursor_line = true,
   editor_halo = true,
+  git_blame = true,
   inline_diagnostics = true,
   nerd_icons = false,
 }

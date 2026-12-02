@@ -38,6 +38,53 @@ function M.use_blink(capabilities)
   end
 end
 
+local function preview_definition()
+  local api = vim.api
+  local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
+  local cursor = api.nvim_win_get_cursor(win)
+  local method = "textDocument/definition"
+  if #vim.lsp.get_clients({ bufnr = buf, method = method }) == 0 then
+    vim.notify("No language server supports definition lookup here", vim.log.levels.INFO)
+    return
+  end
+
+  vim.lsp.buf_request_all(buf, method, function(client)
+    return vim.lsp.util.make_position_params(win, client.offset_encoding)
+  end, function(results)
+    if api.nvim_get_current_win() ~= win or api.nvim_get_current_buf() ~= buf
+      or not vim.deep_equal(cursor, api.nvim_win_get_cursor(win)) then
+      return
+    end
+
+    for _, id in ipairs(vim.fn.sort(vim.tbl_keys(results), "n")) do
+      local result = results[id].result
+      local location = result
+      if vim.islist(result) then location = result[1] end
+      local uri = location and (location.targetUri or location.uri)
+      local range = location and (location.targetRange or location.range)
+      if uri and range then
+        local target = vim.uri_to_bufnr(uri)
+        vim.fn.bufload(target)
+        local first = range.start.line
+        -- Some servers only return the symbol's name range.
+        local last = math.max(range["end"].line + 1, first + 16)
+        local lines = api.nvim_buf_get_lines(target, first, math.min(last, first + 40), false)
+        local syntax = vim.bo[target].syntax
+        if syntax == "" then syntax = vim.bo[target].filetype end
+        vim.lsp.util.open_floating_preview(lines, syntax, {
+          border = "rounded",
+          max_width = 100,
+          max_height = 16,
+          title = " Definition ",
+          focus_id = "ainvim_definition",
+        })
+        return
+      end
+    end
+    vim.notify("No definition found", vim.log.levels.INFO)
+  end)
+end
+
 function M.setup_lsp()
   local servers = {
     lua_ls = {
@@ -92,6 +139,7 @@ function M.setup_lsp()
         vim.keymap.set("n", lhs, rhs, { buffer = event.buf, desc = desc })
       end
       map("gd", vim.lsp.buf.definition, "Go to definition")
+      map("<leader>lp", preview_definition, "Preview definition in a floating window")
       map("gD", vim.lsp.buf.declaration, "Go to declaration")
       map("grr", vim.lsp.buf.references, "Find references")
       map("gri", vim.lsp.buf.implementation, "Go to implementation")

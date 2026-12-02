@@ -126,6 +126,7 @@ local specs = {
         spec = vim.list_extend({
           { "<leader>a", group = "AI", mode = { "n", "x" }, icon = icon("ai") },
           { "<leader>f", group = "Files", icon = icon("files") },
+          { "<leader>g", group = "Git", icon = icon("git") },
           { "<leader>h", group = "Git hunks", icon = icon("git") },
           { "<leader>l", group = "Language tools", icon = icon("language") },
           { "<leader>m", group = "Markdown", icon = icon("markdown") },
@@ -141,12 +142,30 @@ local specs = {
     end,
   },
   {
+    package = "gitgraph.nvim",
+    repo = "isakbm/gitgraph.nvim",
+    setup = function()
+      require("gitgraph").setup({ format = { fields = { "hash", "branch_name", "author", "message" } } })
+    end,
+  },
+  {
     package = "gitsigns.nvim",
     repo = "lewis6991/gitsigns.nvim",
     setup = function()
       require("gitsigns").setup({
+        current_line_blame = preferences.get("git_blame"),
+        current_line_blame_opts = { delay = 350, virt_text_pos = "eol" },
+        current_line_blame_formatter = "  <abbrev_sha> · <author> · <author_time:%Y-%m-%d> · <summary>",
+        current_line_blame_formatter_nc = "  Uncommitted changes",
         on_attach = function(buf)
           local gs = require("gitsigns")
+          vim.keymap.set("n", "<leader>gb", require("ainvim.ui").toggle_git_blame, {
+            buffer = buf,
+            desc = "Toggle current-line Git blame",
+          })
+          vim.keymap.set("n", "<leader>gB", function()
+            gs.blame_line({ full = true })
+          end, { buffer = buf, desc = "Show current-line commit details" })
           vim.keymap.set("n", "<leader>hp", gs.preview_hunk, { buffer = buf, desc = "Preview Git hunk" })
         end,
       })
