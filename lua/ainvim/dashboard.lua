@@ -6,6 +6,7 @@ local flight_path = require("ainvim.flight_path")
 local namespace = api.nvim_create_namespace("AiNvimDashboard")
 local button_width, button_height = 12, 2
 local logo_namespace = api.nvim_create_namespace("AiNvimLaunch")
+local previous_route
 local frames = {
   { lift = 0, delay = 500 },
   { lift = 0, delay = 330, thrust = 1 },
@@ -74,11 +75,12 @@ local function flight_position(animation, lift)
   local start = { row = math.min(max_row, origin.row - 1), column = origin.col - 4 }
   local inbound = animation.frame > 11
   local route = inbound and animation.route.inbound or animation.route.outbound
-  local destination = {
-    column = inbound and math.floor(vim.o.columns * route.column)
-      or vim.o.columns + rotation.offset_x + 2,
-    row = inbound and -rocket_height - rotation.offset_y or math.floor(start.row * route.height),
-  }
+  local destination = flight_path.destination(route, start, {
+    columns = vim.o.columns,
+    offscreen_top = -rocket_height - rotation.offset_y,
+    offscreen_left = -rotation.width + rotation.offset_x - 2,
+    offscreen_right = vim.o.columns + rotation.offset_x + 2,
+  })
   local rise = math.abs(destination.row - start.row)
   local curvature = rise * route.bend
   local row, column, angle = flight_path.position(lift, start, destination, curvature, inbound)
@@ -556,7 +558,8 @@ local function open()
     then
       return
     end
-    animation.route = flight_path.plan(animation.route)
+    previous_route = flight_path.plan(previous_route)
+    animation.route = previous_route
     animation.frame, animation.lift, animation.origin = 1, 0, nil
     play_logo(buf, win, animation)
   end
